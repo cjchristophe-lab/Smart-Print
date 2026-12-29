@@ -1,4 +1,40 @@
-SMART PANIER V5 — GitHub Pages + Cloudflare Workers
+SMART PANIER V6 — GitHub Pages + Cloudflare Workers
+
+MISE À JOUR V6 POUR TON DÉPÔT SMART-PRINT
+L'interface France est ajoutée sans changer le serveur V5 déjà en ligne.
+Sur GitHub, remplace index.html, app.js, sw.js et ajoute national.js à la racine.
+Les autres fichiers peuvent rester en place si tu as déjà installé la V5.
+Le nom du Worker (smart-print) et l'origine (https://cjchristophe-lab.github.io)
+sont également préremplis dans cette archive pour ton dépôt.
+Sur iPhone : actualise Safari après la publication GitHub Pages. Ta liste et tes
+paramètres restent dans le stockage local si l'adresse ne change pas.
+
+COMPARATIF FRANCE (NOUVEAU)
+- Le bouton Valider lance automatiquement le comparatif local ET national.
+  Sans localisation, seul le comparatif France se lance.
+- Le bouton Comparer en France permet de relancer uniquement le comparatif national.
+- Source nationale : API publique Open Prices, filtre France et EAN exact.
+  Choisis les produits dans les suggestions du catalogue (EAN indispensable).
+- Période nationale indépendante : 90, 180 ou 365 jours (365 par défaut).
+- Pour chaque EAN et enseigne / format identifiable, sélection du dernier prix
+  hors promotion par magasin, puis médiane des totaux pour la quantité demandée.
+- La date la plus ancienne et la plus récente, le nombre de magasins et l'étendue
+  des prix observés sont affichés, avec des liens vers les relevés.
+- Les groupes de proximité sont séparés des hyper/supermarchés identifiables.
+  Les formats inconnus restent classés sous le nom générique de leur enseigne.
+- Les prix France ne sont JAMAIS ajoutés au classement des prix locaux.
+  Seuls les paniers complets peuvent être classés ; aucun prix manquant ne vaut 0.
+- Le point de vente le plus proche identifié par l'annuaire est affiché si son
+  enseigne/format correspond. Aucun stock ni prix local n'est garanti.
+- Jusqu'à 40 EAN distincts, 300 relevés par EAN (jusqu'à 3 pages), deux recherches
+  en parallèle ; une erreur ou une limite est signalée. La base est non exhaustive.
+- Test réel le 29/12/2026 : 60 relevés français sur les EAN 5449000267412
+  (Coca-Cola 1,25 L) et 3017620422003 (Nutella 400 g) ; sept paniers complets
+  estimés. Les valeurs sont calculées au moment de la recherche, non intégrées
+  dans les fichiers. Certains relevés remontent à plusieurs mois.
+- Les tarifs des catalogues officiels de Drive ne sont pas connectés à ce jour.
+  Retail Shake n'est pas branché. Le comparatif national s'appuie sur les données
+  communautaires, pas sur un catalogue exhaustif.
 
 IMPORTANT
 Cette version prépare la connexion de catalogues autorisés et sait comparer leurs prix.
@@ -40,7 +76,7 @@ Ouvre un terminal dans le dossier décompressé :
   npx wrangler login
   npx wrangler deploy
 Wrangler communiquera ton adresse HTTPS workers.dev.
-App > Drives & enseignes > Connexion serveur de catalogues (V5) :
+App > Drives & enseignes > Connexion serveur de catalogues (optionnel) :
 colle l'adresse du Worker, puis Tester la connexion.
 Si aucun flux n'est configuré, le statut l'indique explicitement.
 
@@ -84,8 +120,10 @@ ne garantissent pas la présence d'un produit dans un drive.
 6. TESTS
   node worker/test.mjs
   node worker/test-app.cjs
+  node worker/test-national.cjs
 Tests automatisés avec fixtures fictives isolées : validation, EAN, dates,
 distance, prix absent, quantités, statut, erreurs réseau et CORS.
-Le navigateur réel et le déploiement Cloudflare n'ont pas été vérifiés dans
-cette session : Chromium indisponible, pas de compte Cloudflare configuré.
+L'API nationale a été interrogée en direct et son en-tête CORS autorise
+https://cjchristophe-lab.github.io. Le rendu navigateur V6 n'a pas été vérifié
+(Chromium indisponible). Le Worker V5 déjà déployé reste compatible avec V6.
 Documentation : https://developers.cloudflare.com/workers/get-started/guide/

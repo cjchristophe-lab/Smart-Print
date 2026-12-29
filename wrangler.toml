@@ -1,6 +1,6 @@
-name = "smart-panier"
+name = "smart-print"
 main = "worker/worker.mjs"
 compatibility_date = "2026-12-01"
-
 [vars]
 ALLOWED_ORIGIN = "https://cjchristophe-lab.github.io"
+# CATALOG_URL = "https://adresse-du-flux-autorise"

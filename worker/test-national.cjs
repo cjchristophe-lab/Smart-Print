@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+require('../national.js');
+const {estimate,retailer,itemCode}=NationalPrice;
+const a={id:'a',code:'1234567890123',name:'FICTIF A',amount:2,unit:'unit'},b={id:'b',code:'1234567890124',name:'FICTIF B',amount:1,unit:'unit'};
+const make=(id,code,storeId,name,price,date='2026-03-01',extra={})=>({id,product_code:code,price,date,currency:'EUR',price_is_discounted:false,location:{id:storeId,osm_name:name,osm_address_country_code:'FR'},...extra});
+const rows=[make(1,a.code,1,'Carrefour',2,'2026-01-01'),make(2,a.code,1,'Carrefour',3),make(3,a.code,1,'Carrefour',3),make(4,a.code,2,'Carrefour',5),make(5,b.code,1,'Carrefour',2),make(6,a.code,3,'Auchan Supermarché',6),make(7,b.code,3,'Auchan Supermarché',1),make(8,a.code,4,'Lidl',1),make(9,a.code,5,'Carrefour City',99),make(10,a.code,6,'Carrefour',null),make(11,a.code,7,'Carrefour',1,'2026-05-01',{price_is_discounted:true}),make(12,a.code,8,'Carrefour',1,'2025-01-01'),make(13,a.code,9,'Carrefour',1,'2026-12-30'),make(14,a.code,10,'Carrefour',1,'2026-03-01',{location:{id:10,osm_name:'Carrefour',osm_address_country_code:'BE'}}),make(15,a.code,11,'Carrefour',1,'2026-04-01',{duplicate_of:4})];
+let g=estimate([a,b],rows,'2026-01-01','2026-12-29');
+assert.equal(g[0].brand,'Carrefour');assert.equal(g[0].total,10);assert.equal(g[0].offers.get('a').count,2);assert.equal(g[0].offers.get('a').min,6);assert.equal(g[0].offers.get('a').max,10);assert.equal(g[1].total,13);assert(g.slice(2).every(x=>!x.complete));assert.equal(g.find(x=>x.brand==='Lidl').total,2);
+assert.equal(retailer('Carrefour City Cannes'),'Carrefour proximité');assert.equal(retailer('Carrefour Market'),'Carrefour Market');assert.equal(retailer('E.Leclerc Drive'),'E.Leclerc');assert.equal(retailer('Auchan Supermarché'),'Auchan Supermarché');
+assert.equal(itemCode({name:'Coca'}),'');
+g=estimate([a,{...b,code:undefined}],rows,'2026-01-01','2026-12-29');assert(g.every(x=>!x.complete));
+let litres={id:'l',code:a.code,name:'FICTIF volume',amount:2,unit:'l'};
+g=estimate([litres],[make(1,a.code,1,'Carrefour',3,'2026-03-01',{product:{quantity:'1,25 L'}})],'2026-01-01','2026-12-29');assert.equal(g[0].total,6);
+console.log('National : médiane, dédoublonnage par magasin, dernier relevé, quantités, format, origine France, prix absent, promotions, dates, panier incomplet : OK.');
