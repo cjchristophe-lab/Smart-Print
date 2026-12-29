@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import worker from './worker.mjs';
+const {validate,nearby,toPrice}=globalThis.SmartPrice;
+const sample={nom:'Produit TEST FICTIF',ean:'0000000000001',enseigne:'Enseigne test',magasin:'Magasin test',magasin_id:'TEST-01',latitude:43.55,longitude:6.94,prix:2.5,date:'2025-01-15',url:'https://example.com/fictif',canal:'drive',devise:'EUR',unite_prix:'UNIT'};
+const row=validate(sample);assert(row);assert.deepEqual(validate(row),row);
+for (const bad of [{prix:''},{prix:-1},{prix:null},{latitude:''},{longitude:null},{date:'2025-02-31'},{date:'2099-01-01'},{magasin_id:''},{url:'http://example.com'},{canal:''},{devise:'USD'},{stock:false},{promotion:true}])assert.equal(validate({...sample,...bad}),null,JSON.stringify(bad));
+assert.equal(nearby([row],43.55,6.94,10,'2025-01-01').length,1);
+assert.equal(nearby([row],48.85,2.35,10,'2025-01-01').length,0);
+assert.equal(nearby([row],43.55,6.94,10,'2025-02-01').length,0);
+assert.equal(toPrice(row,'Catalogue importé').location.smart_id,toPrice(row,'Flux serveur autorisé').location.smart_id);
+const env={ALLOWED_ORIGIN:'https://example.github.io'};
+async function get(path,params=env,origin=env.ALLOWED_ORIGIN){return worker.fetch(new Request('https://worker.example.com'+path,{headers:{Origin:origin}}),params)}
+let r=await get('/health');assert.equal(r.status,200);assert.equal(r.headers.get('Access-Control-Allow-Origin'),env.ALLOWED_ORIGIN);assert.deepEqual(await r.json(),{version:5,configured:false});
+assert.equal((await get('/health',env,'https://other.example.com')).status,403);
+r=await get('/prices');assert.equal((await r.json()).configured,false);
+globalThis.fetch=async (url,options)=>{assert.equal(url.href,'https://feed.example.com/catalog.json');assert.equal(options.headers.Authorization,'Bearer test-secret');return Response.json([sample,{...sample,prix:''},{...sample,magasin_id:'T2',latitude:48.8,longitude:2.3}])};
+const connected={...env,CATALOG_URL:'https://feed.example.com/catalog.json',CATALOG_TOKEN:'test-secret'};
+r=await get('/catalog?q=Produit',connected);assert.equal((await r.json()).rows.length,2);
+r=await get('/prices?lat=43.55&lon=6.94&radius=10&date=2025-01-01&codes=0000000000001',connected);assert.equal((await r.json()).rows.length,1);
+r=await get('/prices?radius=10',connected);assert.equal(r.status,400);
+globalThis.fetch=async()=>new Response('error',{status:503});
+assert.equal((await get('/catalog?q=Produit',connected)).status,502);
+console.log('Tests OK : validation, distance, dates, source, CORS, absence de flux, catalogue et erreurs réseau. Données fictives exclusivement dans ce test.');
